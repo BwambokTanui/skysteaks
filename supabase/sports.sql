@@ -111,6 +111,10 @@ grant select on public.sports, public.leagues, public.events, public.markets, pu
 grant select on public.tickets, public.ticket_legs to authenticated;
 grant all on public.sports, public.leagues, public.events, public.markets, public.selections, public.tickets, public.ticket_legs to service_role;
 
+alter table public.events
+  add column if not exists external_id text,
+  add column if not exists minute integer;
+
 create or replace function public.seed_sportsbook()
 returns void
 language plpgsql
