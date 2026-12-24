@@ -7,7 +7,7 @@ import { SignOutButton } from "@/components/auth/sign-out-button"
 import { AdminDrawer } from "@/components/layout/admin-drawer"
 import { useBalance } from "@/components/layout/balance"
 import { cn } from "@/lib/cn"
-import { usd } from "@/lib/format"
+import { credits } from "@/lib/format"
 
 export function SiteHeader({
   configured,
@@ -29,7 +29,6 @@ export function SiteHeader({
 
   if (hide) return null
 
-
   const categories = [
     { href: "/games", label: "Games", active: path === "/games" },
     { href: "/?sport=football", label: "Football", active: path === "/" && search.get("sport") === "football" && search.get("live") !== "1" },
@@ -39,7 +38,7 @@ export function SiteHeader({
   return (
     <>
       <header className="sticky top-0 z-30 border-b border-[var(--line)] bg-white">
-        <div className="mx-auto flex h-14 max-w-lg items-center justify-between gap-3 px-[var(--page-gutter)]">
+        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 px-[var(--page-gutter)]">
           <div className="flex min-w-0 items-center gap-2">
             {isAdmin && (
               <button
@@ -55,25 +54,17 @@ export function SiteHeader({
               <Link href="/" className="block text-lg font-bold tracking-tight text-[var(--text)]">
                 SkySteaks
               </Link>
-              <p className="truncate text-xs text-[var(--muted)]">
-                {signedIn ? `Welcome back${username ? `, ${username}` : ""}!` : "Welcome back!"}
-              </p>
+              <p className="truncate text-xs text-[var(--muted)]">Play money only</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Link
-              href="/"
-              className="grid h-9 w-9 place-items-center rounded-full bg-[var(--bg-elevated)] text-[var(--muted)]"
-              aria-label="Home sportsbook"
-            >
-              <SearchIcon />
-            </Link>
             {signedIn ? (
               <Link
-                href="/account"
-                className="inline-flex items-center rounded-full bg-[var(--bg-elevated)] px-3 py-1.5 text-sm font-semibold text-[var(--text)]"
+                href="/wallet"
+                aria-label="Play credits"
+                className="inline-flex items-center rounded-full bg-[var(--bg-elevated)] whitespace-nowrap px-3 py-1.5 font-mono text-sm font-semibold text-[var(--text)]"
               >
-                {balance == null ? "USD —" : usd(balance)}
+                {balance == null ? "— cr" : credits(balance)}
               </Link>
             ) : (
               <Link
@@ -87,7 +78,7 @@ export function SiteHeader({
           </div>
         </div>
 
-        <div className="mx-auto max-w-lg px-[var(--page-gutter)] pb-3">
+        <div className="mx-auto max-w-5xl px-[var(--page-gutter)] pb-3">
           <div className="scroll-thin flex gap-2 overflow-x-auto pb-0.5">
             {categories.map((link) => (
               <Link
@@ -107,15 +98,6 @@ export function SiteHeader({
 
       {isAdmin && <AdminDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} username={username} />}
     </>
-  )
-}
-
-function SearchIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
-      <circle cx="11" cy="11" r="6.5" />
-      <path d="m16 16 4 4" />
-    </svg>
   )
 }
 

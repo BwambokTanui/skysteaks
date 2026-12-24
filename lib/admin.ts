@@ -1,9 +1,7 @@
 import "server-only"
 
 import { getSessionContext } from "@/lib/auth"
-import { listAdminDeposits } from "@/lib/deposits"
-import { listAdminWithdrawals } from "@/lib/withdrawals"
-import { isFeeDepositNote } from "@/lib/fees"
+import { listPastPayments } from "@/lib/payments"
 import { createServiceClient } from "@/lib/supabase/service"
 import { ConfigError, GameDataError } from "@/lib/game/errors"
 
@@ -50,8 +48,6 @@ export async function loadAdminOverview() {
     .maybeSingle()
   if (roundError) throw new GameDataError(roundError.message)
 
-  const { data: nextOverride } = await service.from("admin_settings").select("value").eq("key", "next_crash_point").maybeSingle()
-
   const [{ data: users, error: usersError }, { data: tickets, error: ticketsError }, { count: liveEvents }, { data: history }] =
     await Promise.all([
       service.from("profiles").select("id, username, balance, is_admin, created_at").order("created_at", { ascending: false }).limit(50),
@@ -60,6 +56,7 @@ export async function loadAdminOverview() {
       service
         .from("rounds")
         .select("round_number, crash_point, forced, status, crashed_at")
+        .eq("status", "crashed")
         .order("round_number", { ascending: false })
         .limit(20),
     ])
@@ -67,18 +64,8 @@ export async function loadAdminOverview() {
   if (usersError) throw new GameDataError(usersError.message)
   if (ticketsError && !ticketsError.message.includes("does not exist")) throw new GameDataError(ticketsError.message)
 
-  let deposits: Awaited<ReturnType<typeof listAdminDeposits>> = []
-  let withdrawals: Awaited<ReturnType<typeof listAdminWithdrawals>> = []
-  try {
-    deposits = await listAdminDeposits()
-  } catch {
-    deposits = []
-  }
-  try {
-    withdrawals = await listAdminWithdrawals()
-  } catch {
-    withdrawals = []
-  }
+  const payments = await listPastPayments()
+  const crashed = round?.status === "crashed"
 
   return {
     serverNow: new Date().toISOString(),
@@ -87,19 +74,15 @@ export async function loadAdminOverview() {
           id: String(round.id),
           roundNumber: Number(round.round_number),
           status: String(round.status),
-          serverSeed: String(round.server_seed),
+          // Hidden until the round ends, for admins too.
+          serverSeed: crashed ? String(round.server_seed) : null,
           serverSeedHash: String(round.server_seed_hash),
-          crashPoint: Number(round.crash_point),
-          flyMs: Number(round.fly_ms),
-          forced: Boolean(round.forced),
+          crashPoint: crashed ? Number(round.crash_point) : null,
           bettingStartedAt: String(round.betting_started_at),
           bettingEndsAt: String(round.betting_ends_at),
           flyingStartedAt: round.flying_started_at ? String(round.flying_started_at) : null,
           crashedAt: round.crashed_at ? String(round.crashed_at) : null,
         }
-      : null,
-    nextCrashPoint: nextOverride?.value && typeof nextOverride.value === "object" && "crash" in (nextOverride.value as object)
-      ? Number((nextOverride.value as { crash: number }).crash)
       : null,
     users: (users ?? []).map((row) => ({
       id: String(row.id),
@@ -125,9 +108,6 @@ export async function loadAdminOverview() {
       status: String(row.status),
       crashedAt: row.crashed_at ? String(row.crashed_at) : null,
     })),
-    deposits,
-    fundingDeposits: deposits.filter((item) => !isFeeDepositNote(item.note)),
-    feeDeposits: deposits.filter((item) => isFeeDepositNote(item.note)),
-    withdrawals,
+    payments,
   }
 }

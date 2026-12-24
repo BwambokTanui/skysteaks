@@ -1,281 +1,113 @@
 "use client"
 
 import Link from "next/link"
-import { useRouter } from "next/navigation"
-import { useCallback, useEffect, useState } from "react"
+import { useState } from "react"
 import { useBalance } from "@/components/layout/balance"
-import { DepositFlow } from "@/components/wallet/deposit-flow"
 import { Button } from "@/components/ui/button"
-import { Field } from "@/components/ui/field"
 import { Notice } from "@/components/ui/notice"
 import { Page } from "@/components/ui/page"
 import { Panel } from "@/components/ui/panel"
 import { cn } from "@/lib/cn"
-import { formatTime, usd } from "@/lib/format"
-import { WITHDRAWAL_NETWORK_FEE_USD } from "@/lib/fees"
+import { credits, formatTime, money, usd } from "@/lib/format"
+import type { PastPayment } from "@/lib/payments"
 
-const QUICK = ["50", "100", "200", "500", "1000"]
+const AMOUNTS = [500, 1000, 5000, 10000]
 
-type Withdrawal = {
-  id: string
-  amountUsd: number
-  networkFeeUsd: number
-  destinationAsset: string
-  destinationNetwork: string
-  destinationAddress: string
-  status: string
-  commissionFee: number | null
-  escrowFee: number | null
-  createdAt: string
-}
-
-export function WalletPanel({
-  tab = "deposit",
-  commissionWithdrawalId = null,
-  escrowWithdrawalId = null,
-}: {
-  tab?: "deposit" | "withdraw"
-  commissionWithdrawalId?: string | null
-  escrowWithdrawalId?: string | null
-}) {
-  const router = useRouter()
+export function WalletPanel({ payments }: { payments: PastPayment[] }) {
   const { balance, setBalance } = useBalance()
-  const [amount, setAmount] = useState("100")
-  const [address, setAddress] = useState("")
-  const [asset, setAsset] = useState("USDT")
-  const [network, setNetwork] = useState("TRC-20")
+  const [amount, setAmount] = useState(1000)
   const [pending, setPending] = useState(false)
-  const [message, setMessage] = useState<string | null>(null)
-  const [tone, setTone] = useState<"error" | "info">("info")
-  const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([])
-  const [commissionPaid, setCommissionPaid] = useState(false)
-  const [feeMode, setFeeMode] = useState<{ kind: "commission" | "escrow"; withdrawalId: string; amountUsd: number } | null>(null)
+  const [result, setResult] = useState<{ tone: "error" | "info"; text: string } | null>(null)
 
-  const refreshWithdrawals = useCallback(async () => {
-    const response = await fetch("/api/wallet/withdrawals", { cache: "no-store" })
-    if (!response.ok) return
-    const data = await response.json()
-    setWithdrawals(data.withdrawals ?? [])
-    setCommissionPaid(Boolean(data.commissionPaid))
-  }, [])
-
-  useEffect(() => {
-    void refreshWithdrawals()
-  }, [refreshWithdrawals])
-
-  useEffect(() => {
-    async function loadFee() {
-      const id = commissionWithdrawalId || escrowWithdrawalId
-      if (!id) {
-        setFeeMode(null)
-        return
-      }
-      await refreshWithdrawals()
-      const response = await fetch("/api/wallet/withdrawals", { cache: "no-store" })
-      if (!response.ok) return
-      const data = await response.json()
-      const row = ((data.withdrawals ?? []) as Withdrawal[]).find((item) => item.id === id)
-      if (!row) return
-      if (commissionWithdrawalId && row.commissionFee != null) {
-        setFeeMode({ kind: "commission", withdrawalId: row.id, amountUsd: row.commissionFee })
-      } else if (escrowWithdrawalId && row.escrowFee != null) {
-        setFeeMode({ kind: "escrow", withdrawalId: row.id, amountUsd: row.escrowFee })
-      }
-    }
-    void loadFee()
-  }, [commissionWithdrawalId, escrowWithdrawalId, refreshWithdrawals])
-
-  async function withdraw() {
+  async function addCredits() {
     setPending(true)
-    setMessage(null)
+    setResult(null)
     try {
-      const value = Number(amount)
-      if (!Number.isFinite(value) || value < 10) throw new Error("Minimum withdrawal is USD 10.")
-      if (balance != null && value > balance) throw new Error("Insufficient balance.")
-      if (address.trim().length < 8) throw new Error("Enter a valid payout address.")
-      const response = await fetch("/api/wallet/withdrawals", {
+      const response = await fetch("/api/account/topup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ amount: value, asset, network, address: address.trim() }),
+        body: JSON.stringify({ amount }),
       })
       const data = await response.json()
-      if (!response.ok) throw new Error(data.message || "Withdrawal failed")
-      if (typeof data.withdrawal?.amountUsd === "number" && balance != null) {
-        setBalance(Math.max(0, balance - Number(data.withdrawal.amountUsd)))
-      }
-      setTone("info")
-      setMessage(
-        data.withdrawal?.commissionFee
-          ? `Withdrawal submitted. After admin confirms, pay the one-time commission fee (${usd(Number(data.withdrawal.commissionFee))}).`
-          : "Withdrawal submitted. Waiting for admin confirmation.",
-      )
-      setAddress("")
-      await refreshWithdrawals()
-      router.refresh()
+      if (!response.ok) throw new Error(data.message || "Could not add credits.")
+      setBalance(Number(data.balance))
+      setResult({ tone: "info", text: `${credits(amount)} added.` })
     } catch (caught) {
-      setTone("error")
-      setMessage(caught instanceof Error ? caught.message : "Withdrawal failed")
+      setResult({ tone: "error", text: caught instanceof Error ? caught.message : "Could not add credits." })
     } finally {
       setPending(false)
     }
   }
 
-  const openWithdrawal = withdrawals.find((item) => item.status === "processing" || item.status === "awaiting_confirmation")
-
-  if ((commissionWithdrawalId || escrowWithdrawalId) && feeMode) {
-    return (
-      <Page>
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <p className="text-[11px] font-semibold tracking-[0.18em] text-[var(--sporty)]">FEE PAYMENT</p>
-            <h1 className="mt-1 text-3xl font-bold tracking-tight text-[var(--text)]">
-              {feeMode.kind === "commission" ? "Commission fee" : "Escrow fee"}
-            </h1>
-          </div>
-          <Link href="/wallet?tab=withdraw" className="text-sm font-semibold text-[var(--sporty)]">
-            Back
-          </Link>
-        </div>
-        <DepositFlow feeMode={feeMode} />
-      </Page>
-    )
-  }
-
   return (
     <Page>
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <p className="text-[11px] font-semibold tracking-[0.18em] text-[var(--sporty)]">WALLET</p>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight text-[var(--text)]">USD balance</h1>
-        </div>
-        <Link href="/account" className="text-sm font-semibold text-[var(--sporty)]">
-          Account
+      <div className="flex items-end justify-between gap-3">
+        <h1 className="text-3xl font-bold tracking-tight">Play credits</h1>
+        <Link href="/wallet/history" className="text-sm font-semibold text-[var(--sporty)]">
+          History
         </Link>
       </div>
 
-      <Panel className="grid gap-2 p-5">
-        <p className="text-sm text-[var(--muted)]">Available</p>
-        <p className="font-mono text-4xl font-bold text-[var(--text)]">{balance == null ? "USD —" : usd(balance)}</p>
+      <section className="rounded-[24px] bg-[linear-gradient(135deg,#e31b23,#a80f16)] p-6 text-white shadow-[var(--shadow-lg)]">
+        <p className="text-sm text-white/80">Your balance</p>
+        <p className="mt-1 break-words font-mono text-4xl font-bold">{balance == null ? "—" : money(balance)}</p>
+        <p className="mt-3 text-sm text-white/85">Free credits for fun. They have no cash value and can’t be bought or withdrawn.</p>
+      </section>
+
+      <Panel padded className="grid gap-4">
+        <h2 className="text-lg font-bold">Add free credits</h2>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {AMOUNTS.map((value) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={amount === value}
+              onClick={() => setAmount(value)}
+              className={cn(
+                "h-12 rounded-2xl border font-mono text-sm font-bold transition",
+                amount === value
+                  ? "border-[var(--sporty)] bg-[#ffe8ea] text-[var(--sporty-deep)]"
+                  : "border-[var(--line)] bg-[var(--bg-elevated)] text-[var(--text)] hover:bg-[#e7ebf2]",
+              )}
+            >
+              {value.toLocaleString("en-US")}
+            </button>
+          ))}
+        </div>
+        <Button type="button" size="lg" disabled={pending} onClick={() => void addCredits()}>
+          {pending ? "Adding…" : `Add ${amount.toLocaleString("en-US")} credits`}
+        </Button>
+        <div aria-live="polite">{result && <Notice tone={result.tone}>{result.text}</Notice>}</div>
+        <p className="text-xs text-[var(--muted)]">Balances are capped at 50,000 credits when adding more.</p>
       </Panel>
 
-      <div className="grid grid-cols-2 gap-2">
-        <Link
-          href="/wallet?tab=deposit"
-          className={`rounded-2xl px-4 py-3 text-center text-sm font-bold ${tab === "deposit" ? "bg-[var(--sporty)] text-white" : "bg-white text-[var(--text)] shadow-[var(--shadow)]"}`}
-        >
-          Deposit
-        </Link>
-        <Link
-          href="/wallet?tab=withdraw"
-          className={`rounded-2xl px-4 py-3 text-center text-sm font-bold ${tab === "withdraw" ? "bg-[var(--sporty)] text-white" : "bg-white text-[var(--text)] shadow-[var(--shadow)]"}`}
-        >
-          Withdraw
-        </Link>
-      </div>
-
-      {tab === "deposit" ? (
-        <DepositFlow />
-      ) : (
-        <div className="grid gap-4">
-          {openWithdrawal && (
-            <Panel className="grid gap-3 p-5">
-              <p className="text-sm font-bold text-[var(--text)]">Open withdrawal</p>
-              <p className="font-mono text-lg font-bold">{usd(openWithdrawal.amountUsd)}</p>
-              <p className="text-sm capitalize text-[var(--muted)]">{openWithdrawal.status.replaceAll("_", " ")}</p>
-              <p className="break-all font-mono text-xs text-[var(--muted)]">
-                {openWithdrawal.destinationAsset}/{openWithdrawal.destinationNetwork}: {openWithdrawal.destinationAddress}
-              </p>
-              {openWithdrawal.status === "awaiting_confirmation" && openWithdrawal.commissionFee != null && !commissionPaid && (
-                <Link
-                  href={`/wallet?commission=${openWithdrawal.id}`}
-                  className="inline-flex h-11 items-center justify-center rounded-2xl bg-[var(--sporty)] px-4 text-sm font-bold text-white"
-                >
-                  Pay commission {usd(openWithdrawal.commissionFee)}
-                </Link>
-              )}
-              {openWithdrawal.status === "awaiting_confirmation" && openWithdrawal.escrowFee != null && (
-                <Link
-                  href={`/wallet?escrow=${openWithdrawal.id}`}
-                  className="inline-flex h-11 items-center justify-center rounded-2xl bg-[var(--betslip)] px-4 text-sm font-bold text-[var(--betslip-ink)]"
-                >
-                  Pay escrow {usd(openWithdrawal.escrowFee)}
-                </Link>
-              )}
-            </Panel>
-          )}
-
-          <Panel className="grid gap-4 p-5">
-            <p className="text-sm text-[var(--muted)]">
-              Request a crypto payout. Network fee {usd(WITHDRAWAL_NETWORK_FEE_USD)}.
-              {!commissionPaid ? " First withdrawal requires a one-time commission fee after admin confirms." : ""}
+      {payments.length > 0 && (
+        <Panel padded className="grid gap-3">
+          <div>
+            <h2 className="text-lg font-bold">Your past crypto payments</h2>
+            <p className="mt-1 text-sm leading-6 text-[var(--muted)]">
+              SkySteaks no longer takes payments. These are on record for refund. Never send more money to receive one.
             </p>
-            <div className="flex flex-wrap gap-1.5">
-              {QUICK.map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => setAmount(value)}
-                  className={cn(
-                    "rounded-full px-3 py-1.5 font-mono text-xs font-semibold",
-                    amount === value ? "bg-[var(--sporty)] text-white" : "bg-[var(--bg-elevated)] text-[var(--muted)]",
-                  )}
-                >
-                  {value}
-                </button>
-              ))}
-            </div>
-            <Field label="Amount (USD)" value={amount} onChange={(event) => setAmount(event.target.value)} inputMode="decimal" />
-            <div className="grid grid-cols-2 gap-2">
-              <label className="grid gap-1 text-sm">
-                <span className="text-[var(--muted)]">Asset</span>
-                <select value={asset} onChange={(event) => setAsset(event.target.value)} className="h-11 rounded-2xl border border-[var(--line)] bg-[var(--bg-elevated)] px-3">
-                  <option value="USDT">USDT</option>
-                  <option value="BTC">BTC</option>
-                  <option value="ETH">ETH</option>
-                  <option value="BNB">BNB</option>
-                </select>
-              </label>
-              <label className="grid gap-1 text-sm">
-                <span className="text-[var(--muted)]">Network</span>
-                <select value={network} onChange={(event) => setNetwork(event.target.value)} className="h-11 rounded-2xl border border-[var(--line)] bg-[var(--bg-elevated)] px-3">
-                  <option value="TRC-20">TRC-20</option>
-                  <option value="ERC-20">ERC-20</option>
-                  <option value="BEP-20">BEP-20</option>
-                  <option value="Bitcoin">Bitcoin</option>
-                </select>
-              </label>
-            </div>
-            <Field label="Payout address" value={address} onChange={(event) => setAddress(event.target.value)} />
-            <Button type="button" size="lg" disabled={pending || Boolean(openWithdrawal) || (balance != null && balance < 10)} onClick={() => void withdraw()}>
-              {pending ? "Submitting…" : `Request ${usd(Number(amount) || 0)}`}
-            </Button>
-            {message && <Notice tone={tone}>{message}</Notice>}
-          </Panel>
-
-          {withdrawals.length > 0 && (
-            <Panel className="overflow-hidden">
-              <div className="border-b border-[var(--line)] px-5 py-3">
-                <p className="text-sm font-bold text-[var(--text)]">Recent withdrawals</p>
+          </div>
+          <div className="divide-y divide-[var(--line)]">
+            {payments.map((item) => (
+              <div key={item.id} className="flex items-start justify-between gap-3 py-3 text-sm">
+                <div>
+                  <p className="font-semibold">
+                    {item.crypto} {item.asset}
+                    {item.isFee ? " · withdrawal fee" : ""}
+                  </p>
+                  <p className="text-xs text-[var(--muted)]">{formatTime(item.createdAt)}</p>
+                </div>
+                <div className="text-right">
+                  <p className="font-mono font-bold">{usd(item.amountUsd)}</p>
+                  <p className="text-xs text-[var(--muted)]">{item.refundedAt ? "Refunded" : "Not yet refunded"}</p>
+                </div>
               </div>
-              <div className="divide-y divide-[var(--line)]">
-                {withdrawals.slice(0, 8).map((item) => (
-                  <div key={item.id} className="flex items-center justify-between gap-3 px-5 py-3 text-sm">
-                    <div>
-                      <p className="font-semibold capitalize text-[var(--text)]">{item.status.replaceAll("_", " ")}</p>
-                      <p className="text-xs text-[var(--muted)]">{formatTime(item.createdAt)}</p>
-                    </div>
-                    <p className="font-mono font-bold">{usd(item.amountUsd)}</p>
-                  </div>
-                ))}
-              </div>
-            </Panel>
-          )}
-        </div>
+            ))}
+          </div>
+        </Panel>
       )}
-
-      <Link href="/wallet/history" className="text-center text-sm font-semibold text-[var(--sporty)]">
-        View deposit & withdrawal history
-      </Link>
     </Page>
   )
 }

@@ -37,10 +37,10 @@ export function BottomNav() {
               key={item.id}
               href={item.href}
               className={cn(
-                "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition",
+                "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition",
                 active ? "text-[var(--sporty)]" : "text-[var(--muted)]",
               )}
-              aria-label={item.label}
+              aria-current={active ? "page" : undefined}
             >
               <span
                 className={cn(

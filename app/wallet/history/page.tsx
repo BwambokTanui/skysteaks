@@ -4,10 +4,10 @@ import { redirect } from "next/navigation"
 import { Page } from "@/components/ui/page"
 import { Panel } from "@/components/ui/panel"
 import { getSessionContext } from "@/lib/auth"
-import { formatTime, usd } from "@/lib/format"
+import { formatTime, credits } from "@/lib/format"
 import { createClient } from "@/lib/supabase/server"
 
-export const metadata: Metadata = { title: "Wallet history" }
+export const metadata: Metadata = { title: "Credit history" }
 export const dynamic = "force-dynamic"
 
 type LedgerRow = {
@@ -34,31 +34,30 @@ export default async function WalletHistoryPage() {
     <Page>
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-[11px] font-semibold tracking-[0.18em] text-[var(--sporty)]">HISTORY</p>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight text-[var(--text)]">Deposits & withdrawals</h1>
+          <h1 className="text-3xl font-bold tracking-tight text-[var(--text)]">Credit history</h1>
         </div>
         <Link href="/wallet" className="text-sm font-semibold text-[var(--sporty)]">
-          Wallet
+          Add credits
         </Link>
       </div>
 
       <Panel className="overflow-hidden">
-        {error && <p className="px-5 py-4 text-sm text-[var(--rose)]">Run supabase/wallet.sql to enable ledger history.</p>}
-        {!error && rows.length === 0 && <p className="px-5 py-6 text-sm text-[var(--muted)]">No deposits or withdrawals yet.</p>}
+        {error && <p className="px-5 py-4 text-sm text-[var(--rose)]">Couldn’t load your history. Try again soon.</p>}
+        {!error && rows.length === 0 && <p className="px-5 py-6 text-sm text-[var(--muted)]">No credits added yet.</p>}
         {!error && rows.length > 0 && (
           <div className="divide-y divide-[var(--line)]">
             {rows.map((row) => (
               <div key={row.id} className="flex items-center justify-between gap-3 px-5 py-4">
                 <div>
-                  <p className="text-sm font-semibold capitalize text-[var(--text)]">{row.kind}</p>
+                  <p className="text-sm font-semibold text-[var(--text)]">{row.note ?? (row.kind === "deposit" ? "Credits added" : "Credits removed")}</p>
                   <p className="text-xs text-[var(--muted)]">{formatTime(row.created_at)}</p>
                 </div>
                 <div className="text-right">
                   <p className={`font-mono text-sm font-bold ${row.kind === "deposit" ? "text-[var(--mint)]" : "text-[var(--text)]"}`}>
                     {row.kind === "deposit" ? "+" : "−"}
-                    {usd(Number(row.amount))}
+                    {credits(Number(row.amount))}
                   </p>
-                  <p className="font-mono text-xs text-[var(--muted)]">Bal {usd(Number(row.balance_after))}</p>
+                  <p className="font-mono text-xs text-[var(--muted)]">Bal {credits(Number(row.balance_after))}</p>
                 </div>
               </div>
             ))}

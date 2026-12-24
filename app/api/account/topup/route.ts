@@ -9,30 +9,15 @@ export const runtime = "nodejs"
 export async function POST(request: Request) {
   try {
     const userId = await getUserId()
-    if (!userId) return fail("Sign in to deposit.", 401)
-
-    let amount = 1000
-    try {
-      const body = (await request.json()) as { amount?: number }
-      if (body.amount != null) amount = Number(body.amount)
-    } catch {
-      amount = 1000
+    if (!userId) return fail("Sign in to add credits.", 401)
+    const body = (await request.json().catch(() => ({}))) as { amount?: number }
+    const amount = Number(body.amount ?? 1000)
+    if (!Number.isFinite(amount) || amount < 10 || amount > 10000) {
+      return fail("Choose between 10 and 10,000 credits.", 400)
     }
-
-    if (!Number.isFinite(amount) || amount < 10) return fail("Minimum deposit is USD 10.", 400)
-    if (amount > 10000) return fail("Maximum deposit is USD 10,000.", 400)
-
     const supabase = await createClient()
     const { data, error } = await supabase.rpc("deposit_play_credit", { p_amount: amount })
-    if (error) {
-      // Fallback if older DB only has topup_play_credit()
-      if (amount === 1000) {
-        const legacy = await supabase.rpc("topup_play_credit")
-        if (legacy.error) throw new GameDataError(legacy.error.message)
-        return NextResponse.json({ balance: Number(legacy.data) })
-      }
-      throw new GameDataError(error.message)
-    }
+    if (error) throw new GameDataError(error.message)
     return NextResponse.json({ balance: Number(data) })
   } catch (error) {
     return fromError(error)

@@ -31,11 +31,11 @@ export default async function AccountPage() {
             <span className="text-[var(--muted)]">›</span>
           </Link>
           <Link href="/wallet" className="flex items-center justify-between px-5 py-4 text-sm font-semibold text-[var(--text)] hover:bg-[var(--bg-elevated)]">
-            <span>Wallet</span>
+            <span>Play credits</span>
             <span className="text-[var(--muted)]">›</span>
           </Link>
           <Link href="/wallet/history" className="flex items-center justify-between px-5 py-4 text-sm font-semibold text-[var(--text)] hover:bg-[var(--bg-elevated)]">
-            <span>Deposit history</span>
+            <span>Credit history</span>
             <span className="text-[var(--muted)]">›</span>
           </Link>
           <Link href="/fairness" className="flex items-center justify-between px-5 py-4 text-sm font-semibold text-[var(--text)] hover:bg-[var(--bg-elevated)]">

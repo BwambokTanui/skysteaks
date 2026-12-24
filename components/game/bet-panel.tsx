@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useMemo, useState, useSyncExternalStore } from "react"
 import { useBalance } from "@/components/layout/balance"
 import { useSession } from "@/components/layout/session"
-import { signedMoney, usd } from "@/lib/format"
+import { signedMoney, credits } from "@/lib/format"
 import { getMultiplier, subscribeMultiplier } from "@/lib/game/ticker"
 import type { GameState } from "@/lib/game/types"
 
@@ -82,7 +82,7 @@ export function BetPanel({
         <div className="grid gap-1.5">
           {showAmount && tooLow && (
             <div className="relative z-10 w-fit rounded-md bg-[#2c3340] px-2 py-1 text-[10px] text-white">
-              Minimum amount is USD 10
+              Minimum stake is 10 credits
               <span className="absolute -bottom-1 left-5 h-2 w-2 rotate-45 bg-[#2c3340]" />
             </div>
           )}
@@ -93,7 +93,7 @@ export function BetPanel({
                 −
               </RoundBtn>
               <div className="grid h-10 flex-1 place-items-center rounded-xl bg-[#0f1218] font-mono text-[13px] text-white">
-                {usd(Number.isFinite(stake) ? stake : 0)}
+                {credits(Number.isFinite(stake) ? stake : 0)}
               </div>
               <RoundBtn onClick={() => setAmountSafe(stake + 1)} ariaLabel="Increase stake">
                 +
@@ -103,7 +103,7 @@ export function BetPanel({
 
           {bet?.status === "open" && (
             <div className="grid h-10 place-items-center rounded-xl bg-[#0f1218] font-mono text-[13px] text-white">
-              {usd(bet.amount)}
+              {credits(bet.amount)}
             </div>
           )}
 
@@ -113,7 +113,7 @@ export function BetPanel({
                 {bet.status === "cashed" ? "Won" : "Lost"} {signedMoney(bet.profit ?? (bet.status === "lost" ? -bet.amount : 0))}
               </span>
               <span className="text-[10px] text-[#8b93a7]">
-                Stake {usd(bet.amount)}
+                Stake {credits(bet.amount)}
                 {bet.status === "cashed" && bet.cashoutMultiplier != null ? ` · ${bet.cashoutMultiplier.toFixed(2)}x` : ""}
               </span>
             </div>
@@ -164,7 +164,7 @@ export function BetPanel({
               disabled={pending || tooLow || stake > 5000}
               onClick={() => {
                 if (stake < 10) {
-                  setError("Minimum amount is USD 10")
+                  setError("Minimum stake is 10 credits")
                   return
                 }
                 void run(() =>
@@ -179,7 +179,7 @@ export function BetPanel({
               className="relative grid h-full min-h-[88px] w-full place-content-center rounded-[12px] bg-[linear-gradient(180deg,#4cff2e_0%,#1f9a14_100%)] px-2 text-center font-semibold text-black disabled:opacity-40"
             >
               <span className="text-[15px] leading-tight">Place bet</span>
-              <span className="font-mono text-[12px] font-medium opacity-90">{usd(Number.isFinite(stake) ? stake : 0)}</span>
+              <span className="font-mono text-[12px] font-medium opacity-90">{credits(Number.isFinite(stake) ? stake : 0)}</span>
               <span className="absolute right-1.5 top-1.5 grid h-5 w-5 place-items-center rounded-full bg-black/20 text-[10px] text-white">↻</span>
             </button>
           )}
@@ -203,7 +203,7 @@ export function BetPanel({
               className="grid h-full min-h-[88px] w-full place-content-center rounded-[12px] bg-[linear-gradient(180deg,#ffd27a,#e0a03a)] px-2 text-center font-semibold text-black"
             >
               <span className="text-[15px] leading-tight">Cash out</span>
-              <span className="font-mono text-[11px]">{usd(bet.amount * multiplier)}</span>
+              <span className="font-mono text-[11px]">{credits(bet.amount * multiplier)}</span>
             </button>
           )}
 

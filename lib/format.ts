@@ -5,7 +5,12 @@ export function money(value: number) {
   }).format(value)
 }
 
-/** USD display — primary currency across SkySteaks. */
+/** Play credits have no cash value, so never show them with a currency symbol. */
+export function credits(value: number) {
+  return `${money(value)} cr`
+}
+
+/** Only for records of past real-money payments. */
 export function usd(value: number) {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
@@ -13,13 +18,8 @@ export function usd(value: number) {
   }).format(value)
 }
 
-/** @deprecated use usd() */
-export function ksh(value: number) {
-  return usd(value)
-}
-
 export function signedMoney(value: number) {
-  const formatted = usd(Math.abs(value))
+  const formatted = credits(Math.abs(value))
   if (value > 0) return `+${formatted}`
   if (value < 0) return `−${formatted}`
   return formatted

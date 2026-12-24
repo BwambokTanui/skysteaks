@@ -3,6 +3,7 @@
 import { Suspense } from "react"
 import { usePathname } from "next/navigation"
 import { BottomNav } from "@/components/layout/bottom-nav"
+import { SiteFooter } from "@/components/layout/site-footer"
 import { SiteHeader } from "@/components/layout/site-header"
 import { BetslipDock } from "@/components/sports/betslip"
 import { cn } from "@/lib/cn"
@@ -37,6 +38,7 @@ export function AppShell({
         )}
       >
         {children}
+        {!aviator && <SiteFooter />}
       </main>
       {!admin && <BottomNav />}
       {!aviator && !admin && <BetslipDock />}

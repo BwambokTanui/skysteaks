@@ -18,9 +18,10 @@ const known: Record<string, string> = {
   "too late": "The round ended before the cash out landed.",
   "round not flying": "Cash out opens once the round is in flight.",
   "not authenticated": "Sign in to bet.",
-  "profile missing": "Your profile is missing. Run the database schema, then sign up again.",
+  "profile missing": "Your profile is missing. Sign out, then sign in again.",
   "wait before topping up": "Wait a few seconds before adding more play credits.",
-  "balance cap reached": "Play credit balance is at the 50,000 cap.",
+  "balance cap reached": "That would take you over the 50,000 credit cap.",
+  "wait a moment before depositing again": "Wait a couple of seconds, then try again.",
   "bet not found": "That bet is no longer available.",
   "bet not open": "That bet can no longer be changed.",
   "empty ticket": "Add at least one selection to the betslip.",
@@ -34,7 +35,7 @@ export function cleanMessage(message: string) {
   const trimmed = message.trim()
   if (known[trimmed]) return known[trimmed]
   if (/does not exist|schema cache|could not find the function|permission denied|relation/i.test(trimmed)) {
-    return "Run supabase/schema.sql in the Supabase SQL editor, then refresh."
+    return "SkySteaks can’t load right now. Try again soon."
   }
   if (/check constraint/i.test(trimmed)) return "That stake is not allowed."
   return "Something went wrong. Try again."
@@ -50,7 +51,7 @@ export function fail(message: string, status = 400, code: "config" | "schema" | 
 
 export function fromError(error: unknown) {
   if (error instanceof ConfigError) {
-    return fail("Add the Supabase URL, anon key, and service role key to .env.local.", 503, "config")
+    return fail("SkySteaks can’t load right now. Try again soon.", 503, "config")
   }
   if (error instanceof GameDataError) {
     console.error(error.message)

@@ -5,15 +5,9 @@ import { useMemo } from "react"
 import { MatchRow } from "@/components/sports/match-row"
 import { useSportsCatalog } from "@/components/sports/use-sports-catalog"
 import { SetupNotice } from "@/components/game/setup-notice"
-import { Notice } from "@/components/ui/notice"
 import { pageClasses } from "@/components/ui/page"
 import { cn } from "@/lib/cn"
 import type { SportsCatalog } from "@/lib/sports/types"
-
-function todayISO() {
-  const now = new Date()
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`
-}
 
 function tomorrowISO() {
   const now = new Date()
@@ -24,7 +18,6 @@ function tomorrowISO() {
 export function SportsBoard({
   catalog: initial,
   error,
-  code,
   sport,
   live,
   league,
@@ -56,13 +49,15 @@ export function SportsBoard({
     return [...map.entries()]
   }, [events])
 
-  if (!catalog && (code === "config" || code === "schema")) {
+  if (!catalog && error) {
     return (
       <div className={pageClasses({ width: "lg", className: "py-10" })}>
-        <SetupNotice message={error} />
+        <SetupNotice />
       </div>
     )
   }
+
+  const tomorrow = tomorrowISO()
 
   const title = live
     ? "Live now"
@@ -72,74 +67,52 @@ export function SportsBoard({
         ? "La Liga"
         : day === "today"
           ? "Today"
+          : day === tomorrow
+            ? "Tomorrow"
           : sport
             ? sports.find((item) => item.id === sport)?.name ?? "Sports"
             : "All sports"
 
-  const today = todayISO()
-  const tomorrow = tomorrowISO()
-
   return (
-    <div className={pageClasses({ tight: true, className: "relative" })}>
+    <div className={pageClasses({ width: "lg", tight: true, className: "relative" })}>
       {hero}
 
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-        <QuickCard href="/?live=1" label="Live" count={counts.live} hot active={Boolean(live) && !league && !sport && !day} />
-        <QuickCard href="/?sport=football" label="Football" count={counts.football} active={sport === "football" && !live && !league && !day} />
-        <QuickCard
-          href="/?league=premier_league"
-          label="Premier League"
-          count={counts.premierLeague}
-          active={league === "premier_league"}
-        />
-        <QuickCard href="/?league=la_liga" label="La Liga" count={counts.laLiga} active={league === "la_liga"} />
-      </div>
-
-      <div className="scroll-thin flex gap-2 overflow-x-auto pb-0.5">
-        <DayChip href="/" active={!day && !live && !league && !sport}>
-          All
-        </DayChip>
-        <DayChip href={`/?day=today`} active={day === "today"}>
-          Today
-        </DayChip>
-        <DayChip href={`/?day=${tomorrow}`} active={day === tomorrow}>
-          Tomorrow
-        </DayChip>
-        <span className="sr-only">{today}</span>
-      </div>
-
-      <div className="scroll-thin flex gap-2 overflow-x-auto pb-0.5">
+      <nav aria-label="Filter matches" className="scroll-thin -mx-[var(--page-gutter)] flex gap-2 overflow-x-auto px-[var(--page-gutter)] pb-2">
         <Chip href="/" active={!sport && !live && !league && !day}>
-          All Sports
+          All
         </Chip>
         <Chip href="/?live=1" active={Boolean(live)} hot>
-          Live {catalog ? `(${catalog.liveCount})` : ""}
+          Live {counts.live}
+        </Chip>
+        <Chip href="/?day=today" active={day === "today"}>
+          Today
+        </Chip>
+        <Chip href={`/?day=${tomorrow}`} active={day === tomorrow}>
+          Tomorrow
+        </Chip>
+        <Chip href="/?league=premier_league" active={league === "premier_league"}>
+          Premier League
+        </Chip>
+        <Chip href="/?league=la_liga" active={league === "la_liga"}>
+          La Liga
         </Chip>
         {sports.map((item) => (
           <Chip key={item.id} href={`/?sport=${item.id}`} active={sport === item.id && !live && !league && !day}>
             {item.name}
           </Chip>
         ))}
-      </div>
+      </nav>
 
-      <div className="flex items-end justify-between gap-3 px-0.5">
-        <div>
-          <p className="text-[11px] font-semibold tracking-[0.2em] text-[var(--sporty)]">SPORTSBOOK</p>
-          <h1 className="mt-0.5 text-xl font-bold tracking-tight text-[var(--text)]">{title}</h1>
-        </div>
-        {catalog && (
-          <div className="rounded-2xl bg-white px-3 py-2 text-right shadow-[var(--shadow)]">
-            <p className="text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">Live</p>
-            <p className="font-mono text-base font-bold text-[var(--sporty)]">{catalog.liveCount}</p>
-          </div>
-        )}
+      <div className="flex items-baseline justify-between gap-3">
+        <h1 className="text-2xl font-bold tracking-tight text-[var(--text)]">{title}</h1>
+        <p className="text-sm text-[var(--muted)]">
+          {events.length} {events.length === 1 ? "match" : "matches"}
+        </p>
       </div>
-
-      {error && code !== "config" && code !== "schema" && <Notice>{error}</Notice>}
 
       {grouped.length === 0 && (
         <div className="rounded-[24px] border border-[var(--line)] bg-white p-5 text-sm leading-6 text-[var(--muted)] shadow-[var(--shadow)]">
-          No matches in this filter right now.
+          No matches here right now. Try another filter.
         </div>
       )}
 
@@ -150,7 +123,7 @@ export function SportsBoard({
             <h2 className="text-sm font-bold tracking-wide text-[var(--text)]">{leagueName}</h2>
             <span className="text-xs text-[var(--muted)]">{leagueEvents.length}</span>
           </div>
-          <div className="grid gap-3.5">
+          <div className="grid items-start gap-3.5 md:grid-cols-2">
             {leagueEvents.map((event) => (
               <MatchRow key={event.id} event={event} />
             ))}
@@ -158,51 +131,6 @@ export function SportsBoard({
         </section>
       ))}
     </div>
-  )
-}
-
-function QuickCard({
-  href,
-  label,
-  count,
-  active,
-  hot,
-}: {
-  href: string
-  label: string
-  count: number
-  active?: boolean
-  hot?: boolean
-}) {
-  return (
-    <Link
-      href={href}
-      className={cn(
-        "rounded-2xl border px-3.5 py-3.5 shadow-[var(--shadow)] transition",
-        active && "border-[var(--sporty)] bg-[var(--sporty)] text-white",
-        !active && hot && "border-[#ffd0d4] bg-[#fff5f6] text-[var(--sporty)]",
-        !active && !hot && "border-[var(--line)] bg-white text-[var(--text)]",
-      )}
-    >
-      <p className={cn("text-[11px] font-semibold uppercase tracking-[0.12em]", active ? "text-white/80" : "text-[var(--muted)]")}>
-        {label}
-      </p>
-      <p className="mt-1 font-mono text-lg font-bold">{count}</p>
-    </Link>
-  )
-}
-
-function DayChip({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
-  return (
-    <Link
-      href={href}
-      className={cn(
-        "shrink-0 border-b-2 px-3 py-1.5 text-sm font-semibold transition",
-        active ? "border-[var(--sporty)] text-[var(--sporty)]" : "border-transparent text-[var(--muted)]",
-      )}
-    >
-      {children}
-    </Link>
   )
 }
 

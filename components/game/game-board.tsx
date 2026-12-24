@@ -10,7 +10,7 @@ import { SetupNotice } from "@/components/game/setup-notice"
 import { useGameState } from "@/components/game/use-game-state"
 import { useBalance } from "@/components/layout/balance"
 import { useSession } from "@/components/layout/session"
-import { formatClock, usd } from "@/lib/format"
+import { formatClock, credits } from "@/lib/format"
 
 export function GameBoard() {
   const { state, message, code, apply } = useGameState()
@@ -31,7 +31,7 @@ export function GameBoard() {
   if (!state && (code === "config" || code === "schema")) {
     return (
       <div className="mx-auto max-w-lg px-4 py-10">
-        <SetupNotice message={message} />
+        <SetupNotice />
       </div>
     )
   }
@@ -49,26 +49,25 @@ export function GameBoard() {
           <p className="text-[10px] font-semibold tracking-[0.22em] text-white/80">SKYSTEAKS</p>
           <h1 className="text-[17px] font-bold tracking-wide">Aviator</h1>
         </div>
-        <Link href="/wallet/history" className="grid h-9 w-9 place-items-center rounded-full bg-black/15" aria-label="Deposit history">
+        <Link href="/wallet/history" className="grid h-9 w-9 place-items-center rounded-full bg-black/15" aria-label="Credit history">
           <HistoryIcon />
         </Link>
       </header>
 
       <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/5 bg-[#0c1018] px-3 py-2.5">
         <Link
-          href="/wallet?tab=withdraw"
+          href="/wallet"
           className="inline-flex items-center gap-2 rounded-full bg-[#121826] px-3 py-1.5 ring-1 ring-[#39ff14]/25 transition hover:bg-[#172033]"
         >
           <WalletIcon />
-          <span className="font-mono text-[15px] font-bold text-[#9dffb0]">{balance == null ? "USD —" : usd(balance)}</span>
-          <span className="text-[10px] font-semibold uppercase tracking-wide text-[#6f7b91]">Withdraw</span>
+          <span className="font-mono text-[15px] font-bold text-[#9dffb0]">{balance == null ? "— cr" : credits(balance)}</span>
         </Link>
         <div className="flex items-center gap-2">
           <Link
-            href="/wallet?tab=deposit"
+            href="/wallet"
             className="rounded-full bg-[var(--sporty)] px-3 py-1.5 text-xs font-bold text-white shadow-[0_8px_18px_rgba(227,27,35,0.35)]"
           >
-            Deposit
+            Add free credits
           </Link>
           <Link href="/fairness" className="grid h-8 w-8 place-items-center rounded-full bg-[#121826] text-[#9aa3b5]" aria-label="Fairness">
             <SettingsIcon />
@@ -76,13 +75,10 @@ export function GameBoard() {
         </div>
       </div>
 
-      <Link href="/wallet/history" className="block shrink-0 border-b border-white/5 bg-[#0a0d14] px-3 py-2 transition hover:bg-[#10151f]">
-        <div className="mb-1 flex items-center justify-between">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#7d879a]">Round history · tap for wallet history</p>
-          <span className="text-[10px] font-semibold text-[#e31b23]">Open ›</span>
-        </div>
+      <div className="shrink-0 border-b border-white/5 bg-[#0a0d14] px-3 py-2">
+        <p className="mb-1 text-[11px] font-semibold text-[#8f99ac]">Last rounds</p>
         <HistoryRail history={state?.history ?? []} inPlay={flying} />
-      </Link>
+      </div>
 
       {message && code !== "config" && code !== "schema" && (
         <p className="shrink-0 bg-[#2a1216] px-3 py-2 text-xs text-[#ff5d73]">{message}</p>
@@ -104,16 +100,16 @@ export function GameBoard() {
             </div>
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold drop-shadow">{username}</p>
-              <p className="text-[11px] text-[#b7becc] drop-shadow">Online · USD table</p>
+              <p className="text-[11px] text-[#b7becc] drop-shadow">Play-money table</p>
             </div>
           </div>
         </div>
 
         <div className="absolute left-3 top-[52px] z-10">
-          <button type="button" className="inline-flex items-center gap-1.5 rounded-full bg-[#1b2230]/85 px-2.5 py-1 text-xs text-white backdrop-blur">
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-[#1b2230]/85 px-2.5 py-1 text-xs text-white backdrop-blur">
             <UsersIcon />
-            {crowdInPlay}/{crowdTotal}
-          </button>
+            {crowdInPlay}/{crowdTotal} in play
+          </div>
         </div>
       </div>
 
@@ -123,7 +119,7 @@ export function GameBoard() {
       </div>
 
       <div className="flex shrink-0 items-center justify-between px-3 py-2 text-[10px] text-[#6b7280]">
-        <span>SkySteaks · USD</span>
+        <span>Play money · no cash value</span>
         <span>{clock}</span>
       </div>
     </div>

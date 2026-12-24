@@ -27,7 +27,7 @@ export function GamesLobby() {
               </span>
               <div>
                 <p className="text-2xl font-bold tracking-tight text-white">Aviator</p>
-                <p className="mt-0.5 text-sm text-white/70">Provably fair crash rounds</p>
+                <p className="mt-0.5 text-sm text-white/70">Free crash rounds with play credits</p>
               </div>
             </div>
             <span className="inline-flex h-11 items-center rounded-full bg-[var(--sporty)] px-4 text-sm font-bold text-white">

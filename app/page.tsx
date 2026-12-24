@@ -25,7 +25,7 @@ export default async function HomePage({
   } catch (caught) {
     if (caught instanceof ConfigError) {
       code = "config"
-      error = "Add the Supabase URL, anon key, and service role key to .env.local."
+      error = "Unable to load the sportsbook."
     } else if (caught instanceof GameDataError) {
       code = isSchemaMessage(caught.message) ? "schema" : "error"
       error = cleanMessage(caught.message)

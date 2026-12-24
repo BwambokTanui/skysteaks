@@ -12,6 +12,8 @@ export function createServiceClient() {
   if (!client) {
     client = createClient(url, key, {
       auth: { persistSession: false, autoRefreshToken: false },
+      // Fail quickly if the database is unreachable instead of hanging the page.
+      global: { fetch: (input, init) => fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(10000) }) },
     })
   }
   return client

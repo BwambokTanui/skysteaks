@@ -56,7 +56,7 @@ export function AuthForm({ mode, configured }: { mode: "login" | "signup"; confi
         if (error) throw error
         if (!data.session) {
           setTone("info")
-          setMessage("Check your email to confirm the account, then log in. For local play, turn off email confirmation in Supabase Auth.")
+          setMessage("Check your email to confirm the account, then log in.")
           return
         }
       } else {
@@ -67,7 +67,7 @@ export function AuthForm({ mode, configured }: { mode: "login" | "signup"; confi
       router.refresh()
     } catch (caught) {
       setTone("error")
-      setMessage(caught instanceof Error ? caught.message : "Authentication failed")
+      setMessage(caught instanceof Error && !/fetch/i.test(caught.message) ? caught.message : "SkySteaks can’t be reached right now. Try again soon.")
     } finally {
       setPending(false)
     }
@@ -81,7 +81,7 @@ export function AuthForm({ mode, configured }: { mode: "login" | "signup"; confi
           <p className="text-xs font-semibold tracking-[0.22em] text-[var(--sporty)]">SKYSTEAKS</p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight text-[var(--text)]">{mode === "login" ? "Log in" : "Create account"}</h1>
           <p className="mt-2 text-sm text-[var(--muted)]">
-            {mode === "login" ? "Pick up your play credits for sports and Aviator." : "New accounts start with 1,000 play credits."}
+            {mode === "login" ? "Pick up your play credits for sports and Aviator." : "Free to play. New accounts start with 1,000 credits, which have no cash value."}
           </p>
         </div>
         <form className="grid gap-4" onSubmit={onSubmit}>
@@ -100,7 +100,7 @@ export function AuthForm({ mode, configured }: { mode: "login" | "signup"; confi
           />
           {message && <Notice tone={tone}>{message}</Notice>}
           <Button type="submit" size="lg" disabled={pending || !configured}>
-            {mode === "login" ? "Log in" : "Create account"}
+            {pending ? "Please wait…" : mode === "login" ? "Log in" : "Create account"}
           </Button>
         </form>
         <p className="text-sm text-[var(--muted)]">

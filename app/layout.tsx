@@ -9,13 +9,12 @@ const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains" }
 
 export const metadata: Metadata = {
   title: { default: "SkySteaks", template: "%s · SkySteaks" },
-  description: "SkySteaks sportsbook and Aviator with shared play credits, live matches, and provably fair crash rounds.",
+  description: "Free play-money sports picks and Aviator crash rounds. No deposits, no withdrawals, no cash value.",
 }
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
   viewportFit: "cover",
   themeColor: "#e31b23",
 }

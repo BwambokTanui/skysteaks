@@ -13,7 +13,7 @@
   --surface-2: #f4f6fa;
   --line: rgba(15, 23, 42, 0.08);
   --text: #111827;
-  --muted: #6b7280;
+  --muted: #5b6472;
   --mint: #16a34a;
   --gold: #d97706;
   --rose: #e31b23;
@@ -108,4 +108,18 @@ input[type="range"]::-webkit-slider-thumb {
 
 .cashout-float {
   animation: cashout-float-up 2.35s ease-out forwards;
+}
+
+:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

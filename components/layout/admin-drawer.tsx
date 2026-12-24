@@ -7,15 +7,14 @@ import { SignOutButton } from "@/components/auth/sign-out-button"
 import { cn } from "@/lib/cn"
 
 const links = [
-  { href: "/admin", label: "Control center", hint: "Crash foresight & ops" },
+  { href: "/admin", label: "Control center", hint: "Players, rounds & refunds" },
   { href: "/aviator", label: "Aviator table", hint: "Live crash game" },
   { href: "/", label: "Sportsbook", hint: "Home markets" },
   { href: "/?live=1", label: "Live sports", hint: "In-play matches" },
   { href: "/games", label: "Games lobby", hint: "Aviator entry" },
-  { href: "/wallet", label: "Wallet", hint: "Crypto deposit & withdraw" },
-  { href: "/admin", label: "Approve deposits", hint: "Confirm user transfers" },
-  { href: "/wallet/history", label: "Ledger", hint: "Deposit history" },
-  { href: "/account", label: "My account", hint: "Profile & wallet" },
+  { href: "/wallet", label: "Play credits", hint: "Add free credits" },
+  { href: "/wallet/history", label: "Credit history", hint: "Credits added" },
+  { href: "/account", label: "My account", hint: "Profile & credits" },
   { href: "/bets", label: "Bet history", hint: "Won & lost tickets" },
   { href: "/fairness", label: "Fairness", hint: "Seed verifier" },
 ] as const
