@@ -90,8 +90,8 @@ export function BetslipDock() {
 
       <aside
         className={cn(
-          "fixed inset-x-0 bottom-0 z-[90] max-h-[min(85vh,720px)] overflow-auto rounded-t-[28px] border border-[var(--line)] bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-[0_-16px_50px_rgba(15,23,42,0.18)] transition duration-300 lg:inset-x-auto lg:bottom-6 lg:right-6 lg:w-[380px] lg:rounded-[24px]",
-          open ? "translate-y-0" : "translate-y-[110%] lg:translate-y-[120%]",
+          "fixed inset-x-0 bottom-0 z-[90] max-h-[min(85vh,720px)] overflow-auto rounded-t-[28px] border border-[var(--line)] bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] transition duration-300 lg:inset-x-auto lg:bottom-6 lg:right-6 lg:w-[380px] lg:rounded-[24px]",
+          open ? "translate-y-0 shadow-[0_-16px_50px_rgba(15,23,42,0.18)]" : "translate-y-[110%] lg:translate-y-[120%]",
         )}
       >
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-200 lg:hidden" />
